@@ -225,7 +225,7 @@ body.res-bad.phonebg{background:radial-gradient(120% 80% at 50% 0%,#7a1028,#0503
 .edq-h button{background:rgba(255,255,255,.08);border:1px solid var(--line);color:#fff;border-radius:8px;width:34px;height:34px;cursor:pointer;font-size:15px}
 .eda{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .edans{display:flex;align-items:center;gap:8px;background:var(--c);border-radius:12px;padding:6px 8px}
-.edans input[type=radio]{width:22px;height:22px;accent-color:#fff;flex:none}
+.edans input[type=radio],.edans input[type=checkbox]{width:22px;height:22px;accent-color:#fff;flex:none}
 .edans input[type=text]{background:rgba(0,0,0,.25);border:0;padding:9px}
 @media (max-width:600px){.eda{grid-template-columns:1fr}}
 
@@ -614,6 +614,13 @@ body.rxok.phonebg #rxBar{display:flex}
 body.rxok.phonebg #plBody{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 .rxme{position:fixed;bottom:70px;font-size:40px;z-index:41;pointer-events:none;animation:rxMe 1.2s ease-out forwards}
 @keyframes rxMe{to{transform:translateY(-38vh) scale(1.4);opacity:0}}
+
+.pans.multi{flex:1}
+.pans.multi .pa{position:relative;transition:transform .12s,filter .12s,box-shadow .12s}
+.pans.multi .pa.sel{transform:scale(.96);box-shadow:0 0 0 4px #fff,0 0 22px rgba(255,255,255,.55);filter:brightness(1.12)}
+.pans.multi .pa:not(.sel){filter:saturate(.75) brightness(.85)}
+.pa .tick{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.8);display:grid;place-items:center;font:900 17px Rubik;font-style:normal;background:rgba(0,0,0,.18)}
+.pa.sel .tick{background:#fff;color:#140b2e;border-color:#fff}
 </style>
 </head>
 <body class="ls">
@@ -726,7 +733,7 @@ body.rxok.phonebg #plBody{padding-bottom:calc(70px + env(safe-area-inset-bottom)
       <button class="btn ghost sm" id="edCancel">Cancel</button>
       <button class="btn sm" id="edSave">Save</button>
     </div>
-    <div class="muted small">Leave answers 3–4 empty for 2-answer questions (like True / False). Pick the correct answer with the circle.</div>
+    <div class="muted small">Leave answers 3–4 empty for 2-answer questions (like True / False). Check the box next to each correct answer.</div>
     <div id="edList"></div>
     <button class="btn ghost" id="edAdd">+ Add question</button>
   </div>
@@ -1349,7 +1356,13 @@ const I18N = (() => {
 ["Correct", "Correcta"],
 ["Time (s)", "Tiempo (s)"],
 ["Points", "Puntos"],
-["Yes", "Sí"]
+["Yes", "Sí"],
+["Select all that apply", "Selecciona todas las correctas"],
+["☑️ Select all that apply", "☑️ Selecciona todas las correctas"],
+["Check every correct answer. Players must select all of them. Partly right gets some points.", "Marca todas las respuestas correctas. Los jugadores deben seleccionarlas todas. Si aciertan solo algunas, ganan parte de los puntos."],
+["Check the correct answer. Check more than one if several count: players pick one, and any checked answer is right.", "Marca la respuesta correcta. Marca más de una si varias cuentan: los jugadores eligen una, y cualquiera de las marcadas es correcta."],
+["needs at least 2 answers and a correct one checked", "necesita al menos 2 respuestas y una correcta marcada"],
+["Leave answers 3–4 empty for 2-answer questions (like True / False). Check the box next to each correct answer.", "Deja vacías las respuestas 3 y 4 para preguntas de 2 opciones (como Verdadero / Falso). Marca la casilla de cada respuesta correcta."]
   ]);
   const upper = new Map(), lower = new Map();
   for (const [k, v] of exact) { upper.set(k.toUpperCase(), v.toUpperCase()); lower.set(k.toLowerCase(), v.toLowerCase()); }
@@ -1501,6 +1514,8 @@ const I18N = (() => {
 ["Couldn't reopen the game ({}). Start a new one from Host a game.", "No se pudo reabrir el juego ({}). Empieza uno nuevo desde Organizar un juego."],
 ["🔥 Answer streak {}", "🔥 Racha de {} respuestas"],
 ["🔥 {} in a row", "🔥 {} seguidas"],
+["{}/{} right picks · {} wrong", "{}/{} aciertos · {} incorrectas"],
+["{}/{} right picks", "{}/{} aciertos"],
 ["🏆 Biggest: {} {} kg ({})", (a,b,c)=>{ const f=(a+' '+b).match(/^(.*) ([\d.]+)$/); return `🏆 La más grande: ${f?tr(f[1]):a+' '+b} ${f?f[2]:''} kg (${c})`; }],
 ["Connection: {}", (x)=>'Conexión: '+x.replace('direct','directa').replace(/relays?/,m=>m==='relays'?'relevos':'relevo')]
   ].map(([en, es]) => { const parts = en.split('{}'); return { re: new RegExp('^' + parts.map(reEsc).join('([\\s\\S]*?)') + '$'), es, lit: parts.join('').length }; }).sort((a, b) => b.lit - a.lit);
@@ -2267,6 +2282,8 @@ const SAMPLES_EN = [
   ]},
   { id: 'sample-mixed', title: '🎲 Mixed Question Types', questions: [
     { q: 'Which planet is this?', img: SATURN_IMG, answers: ['Jupiter', 'Saturn', 'Uranus', 'Neptune'], correct: 1, time: 20 },
+    { q: 'Name a planet that has rings', answers: ['Mars', 'Saturn', 'Venus', 'Uranus'], correct: 1, corrects: [1, 3], time: 20 },
+    { type: 'multi', q: 'Select all the gas giants', answers: ['Jupiter', 'Earth', 'Saturn', 'Mars'], correct: 0, corrects: [0, 2], time: 25 },
     { type: 'order', q: 'Put these planets in order, starting with the closest to the Sun', answers: ['Mercury', 'Venus', 'Earth', 'Mars'], correct: 0, time: 30 },
     { type: 'type', q: 'What is the name of our galaxy?', answers: ['Milky Way', 'The Milky Way'], correct: 0, time: 25 },
     { type: 'num', q: 'In what year did humans first land on the Moon?', answers: ['1969'], tol: 0, correct: 0, time: 20 },
@@ -2309,6 +2326,8 @@ const SAMPLES_ES = [
   ]},
   { id: 'sample-mixed', title: '🎲 Preguntas de todo tipo', questions: [
     { q: '¿Qué planeta es este?', img: SATURN_IMG, answers: ['Júpiter', 'Saturno', 'Urano', 'Neptuno'], correct: 1, time: 20 },
+    { q: 'Menciona un planeta que tenga anillos', answers: ['Marte', 'Saturno', 'Venus', 'Urano'], correct: 1, corrects: [1, 3], time: 20 },
+    { type: 'multi', q: 'Selecciona todos los gigantes gaseosos', answers: ['Júpiter', 'Tierra', 'Saturno', 'Marte'], correct: 0, corrects: [0, 2], time: 25 },
     { type: 'order', q: 'Ordena estos planetas, empezando por el más cercano al Sol', answers: ['Mercurio', 'Venus', 'Tierra', 'Marte'], correct: 0, time: 30 },
     { type: 'type', q: '¿Cómo se llama nuestra galaxia?', answers: ['Vía Láctea', 'La Vía Láctea'], correct: 0, time: 25 },
     { type: 'num', q: '¿En qué año llegaron los humanos a la Luna por primera vez?', answers: ['1969'], tol: 0, correct: 0, time: 20 },
@@ -2330,20 +2349,26 @@ function validQuiz(o) {
   if (!o || !Array.isArray(o.questions) || !o.questions.length) return null;
   const okImg = v => typeof v === 'string' && v.length < 200000 && (/^data:image\/(jpeg|png|webp|gif|svg\+xml);base64,/.test(v) || /^https:\/\/[^\s"'<>]+$/.test(v)) ? v : null;
   const qs = o.questions.map(q => {
-    const type = ['type', 'num', 'order'].includes(q.type) ? q.type : 'mc', img = okImg(q.img), text = String(q.q || '').trim().slice(0, 240), time = clamp(+q.time || 20, 5, 120);
+    const type = ['type', 'num', 'order', 'multi'].includes(q.type) ? q.type : 'mc', img = okImg(q.img), text = String(q.q || '').trim().slice(0, 240), time = clamp(+q.time || 20, 5, 120);
     if (type !== 'mc') {
       if (!text) return null;
+      if (type === 'multi') {
+        const ans = (q.answers || []).map(a => String(a ?? '').trim().slice(0, 90)).slice(0, 4), keep = ans.map((a, i) => [a, i]).filter(([a]) => a);
+        const cs = [...new Set((Array.isArray(q.corrects) ? q.corrects : [q.correct]).map(x => x | 0))].filter(i => ans[i]).map(i => keep.findIndex(([, j]) => j === i)).sort((a, b) => a - b);
+        if (keep.length < 2 || !cs.length) return null;
+        return { type, q: text, answers: keep.map(([a]) => a), correct: cs[0], corrects: cs, time, ...(img ? { img } : {}) };
+      }
       const list = (q.answers || []).map(a => String(a ?? '').trim().slice(0, 90)).filter(Boolean).slice(0, type === 'order' ? 6 : 4);
       if (type === 'num') { const v = parseFloat(String(list[0] ?? '').replace(',', '.')); if (!isFinite(v)) return null; return { type, q: text, answers: [String(v)], correct: 0, tol: Math.max(0, +q.tol || 0), time, ...(img ? { img } : {}) }; }
       if (list.length < (type === 'order' ? 2 : 1)) return null;
       return { type, q: text, answers: list, correct: 0, time, ...(img ? { img } : {}) };
     }
     const ans = (q.answers || []).map(a => String(a ?? '').trim().slice(0, 90)).slice(0, 4);
-    const c = q.correct | 0;
-    if (!String(q.q || '').trim() || ans.filter(Boolean).length < 2 || !ans[c]) return null;
-    // drop empty answers, remap correct index
-    const keep = ans.map((a, i) => [a, i]).filter(([a]) => a);
-    return { q: text, answers: keep.map(([a]) => a), correct: keep.findIndex(([, i]) => i === c), time, ...(img ? { img } : {}) };
+    const csIn = [...new Set((Array.isArray(q.corrects) && q.corrects.length ? q.corrects : [q.correct | 0]).map(x => x | 0))].filter(i => ans[i]);
+    if (!String(q.q || '').trim() || ans.filter(Boolean).length < 2 || !csIn.length) return null;
+    // drop empty answers, remap correct indexes
+    const keep = ans.map((a, i) => [a, i]).filter(([a]) => a), cs = csIn.map(i => keep.findIndex(([, j]) => j === i)).sort((a, b) => a - b);
+    return { q: text, answers: keep.map(([a]) => a), correct: cs[0], ...(cs.length > 1 ? { corrects: cs } : {}), time, ...(img ? { img } : {}) };
   });
   if (qs.some(x => !x)) return null;
   return { id: o.id && !String(o.id).startsWith('sample-') ? String(o.id) : 'q' + uid(6), title: String(o.title || tr('My quiz')).slice(0, 60), questions: qs };
@@ -3635,7 +3660,7 @@ function feed(html) {
   setTimeout(() => el.classList.add('old'), 6000);
 }
 const spLeft = () => Math.max(0, (H.spEnd || 0) - performance.now());
-const spMsg = p => p.sp?.cur ? { t: 'sq', seq: p.sp.cur.seq, q: p.sp.cur.q.q, answers: qType(p.sp.cur.q) === 'mc' ? p.sp.cur.q.answers : null, n: p.sp.cur.q.answers.length, img: p.sp.cur.q.img || null, ...qMsgExtra(p.sp.cur.q), status: H.MD.status(p), left: spLeft(), ...(H.MD.extra?.(p) || {}) } : null;
+const spMsg = p => p.sp?.cur ? { t: 'sq', seq: p.sp.cur.seq, q: p.sp.cur.q.q, answers: tiled(p.sp.cur.q) ? p.sp.cur.q.answers : null, n: p.sp.cur.q.answers.length, img: p.sp.cur.q.img || null, ...qMsgExtra(p.sp.cur.q), status: H.MD.status(p), left: spLeft(), ...(H.MD.extra?.(p) || {}) } : null;
 function spInit(p) {
   p.deck = shuffle(H.questions.map((_, i) => i)); p.dk = 0;
   p.sp = { seq: 0, cur: null, prompt: null, streak: 0, nt: 0, pt: 0 };
@@ -4702,8 +4727,8 @@ const allBet = () => { const a = active(); return a.length > 0 && a.every(p => p
 /* ---- messages to phones ---- */
 const kind = () => H.modeKey === 'tilt' ? 'tilt' : 'buttons';
 const phoneText = () => H.opt.phones && !H.MD?.shapesOnly;
-const readyMsg = () => ({ t: 'ready', n: H.qi + 1, total: H.questions.length, q: phoneText() ? H.q.q : null, kind: kind(), hard: !!H.MD?.shapesOnly && qType(H.q) === 'mc', qt: qType(H.q) });
-const questionMsg = p => ({ t: 'question', n: H.q.answers.length, answers: phoneText() && qType(H.q) === 'mc' ? H.q.answers : null, q: phoneText() ? H.q.q : null, img: phoneText() ? H.q.img || null : null, secs: H.q.time, kind: kind(), frozen: p.qFrozen || 0, scramble: !!p.qScramble, ...qMsgExtra(H.q) });
+const readyMsg = () => ({ t: 'ready', n: H.qi + 1, total: H.questions.length, q: phoneText() ? H.q.q : null, kind: kind(), hard: !!H.MD?.shapesOnly && tiled(H.q), qt: qType(H.q) });
+const questionMsg = p => ({ t: 'question', n: H.q.answers.length, answers: phoneText() && tiled(H.q) ? H.q.answers : null, q: phoneText() ? H.q.q : null, img: phoneText() ? H.q.img || null : null, secs: H.q.time, kind: kind(), frozen: p.qFrozen || 0, scramble: !!p.qScramble, ...qMsgExtra(H.q) });
 const betOpts = () => [10, 25, 50, 75, 100].filter(v => v <= (MO('maxbet') ?? 100));
 const betMsg = () => ({ t: 'bet', q: H.opt.phones ? H.q.q : null, secs: 10, opts: betOpts() });
 const endMsg = p => ({ t: 'end', rank: p.rank, title: H.endInfo?.title || '', won: H.endInfo?.won ? H.endInfo.won(p) : null, scoreText: H.MD?.fmtScore?.(p.score, p) || null, review: p.bot ? null : reviewFor(p) });
@@ -4748,7 +4773,7 @@ function botReceive(p, d) {
   if (d.t === 'vote') botT(() => hostOnMsg(p.id, { t: 'vote', k: pick(d.opts) }), rnd(600, 3200));
   if (d.t === 'question') {
     const q = H.q, n = q.answers.length, right = Math.random() < p.skill;
-    const i = right ? q.correct : pick([...Array(n).keys()].filter(k => k !== q.correct));
+    const i = qType(q) === 'mc' ? botAns(q, right).i : 0;
     const delay = rnd(1500, q.time * 1000 * .7) + (d.frozen || 0) * 1000;
     if (qType(q) !== 'mc') { const a = botAns(q, right); botT(() => hostOnMsg(p.id, { t: 'answer', ...a }), delay); }
     else if (d.kind === 'tilt') {
@@ -4888,7 +4913,7 @@ function questionPhase() {
   $('#qbox').className = 'qbox';
   $('#qbox').innerHTML = `<div class="qt">${esc(q.q)}</div>${qImg(q, H.modeKey === 'tilt' ? 'qimg side' : 'qimg')}`;
   if (H.modeKey === 'tilt') $('#tiles').classList.remove('on');
-  else if (qType(q) !== 'mc') {
+  else if (!tiled(q)) {
     const t = qType(q), hint = { type: '⌨️ Type the answer on your phone', num: '🔢 Guess the number on your phone · closest wins', order: '🔀 Put these in the right order on your phone' }[t];
     $('#tiles').className = 'tiles on tq';
     $('#tiles').innerHTML = `<div class="tqhint">${hint}</div>` + (t === 'order' ? `<div class="tqorder">${shuffle(q.answers.map((a, i) => [a, i])).map(([a, i]) => `<div class="tile a${i % 4}"><span>${esc(a)}</span></div>`).join('')}</div>` : '');
@@ -4918,8 +4943,10 @@ function computeResults() {
     let correct = isRight(q, ans);
     if (t === 'num' && ans != null && Math.abs(+ans - +q.answers[0]) === near) { if (!correct) extra = 'Closest guess!'; correct = true; }
     if (t === 'order' && !correct && Array.isArray(ans)) extra = `${ans.filter((x, i) => x === i).length}/${ans.length} in the right spot`;
+    let part = 0;
+    if (t === 'multi' && !correct && Array.isArray(ans)) { const m = multiScore(q, ans); extra = `${m.hit}/${m.n} right picks${m.bad ? ` · ${m.bad} wrong` : ''}`; part = m.frac; }
     p.streak = correct ? p.streak + 1 : 0;
-    const base = H.opt.pts || 1000, gained = correct ? Math.round(base * (H.opt.speed === false ? 1 : 1 - Math.min(ms, T) / T / 2)) + (H.opt.streak === false ? 0 : Math.min(Math.max(p.streak - 1, 0), 5) * Math.round(base / 10)) : 0;
+    const base = H.opt.pts || 1000, gained = part ? Math.round(base * part * .5) : correct ? Math.round(base * (H.opt.speed === false ? 1 : 1 - Math.min(ms, T) / T / 2)) + (H.opt.streak === false ? 0 : Math.min(Math.max(p.streak - 1, 0), 5) * Math.round(base / 10)) : 0;
     return { p, ans, ms, correct, gained, fast: correct && ms < T * .4, extra };
   });
 }
@@ -4959,13 +4986,13 @@ async function endQuestion() {
   $$('#tiles .tile').forEach(t => t.classList.add('wait'));
   SFX.drumroll(.9); await sleep(950);
   const nOk = res.filter(r => r.correct).length;
-  if (qType(q) === 'mc') {
-    const counts = q.answers.map((_, i) => res.filter(r => r.ans === i).length);
-    $$('#tiles .tile').forEach((t, i) => { t.classList.remove('wait'); t.classList.add(i === q.correct ? 'right' : 'wrong'); t.querySelector('.cnt').textContent = counts[i]; });
-    showDist(counts, q.correct, res.length);
+  if (tiled(q)) {
+    const cs = corrSet(q), counts = q.answers.map((_, i) => res.filter(r => r.ans === i || (Array.isArray(r.ans) && r.ans.includes(i))).length);
+    $$('#tiles .tile').forEach((t, i) => { t.classList.remove('wait'); t.classList.add(cs.includes(i) ? 'right' : 'wrong'); t.querySelector('.cnt').textContent = counts[i]; });
+    showDist(counts, cs, res.length);
   } else { $('#tiles').classList.remove('on'); $('#qbox').innerHTML = `<div class="qt">${esc(q.q)}</div>`; $('#dist').innerHTML = revCard(q, res); $('#dist').className = 'dist rv on'; }
   SFX.hit(); nOk ? SFX.good() : SFX.bad(); flash(nOk ? 'rgba(124,255,107,.25)' : 'rgba(255,59,92,.25)');
-  await sleep(qType(q) === 'mc' ? 2300 : 3600);
+  await sleep(tiled(q) ? 2300 : 3600);
   $('#dist').className = 'dist';
   $('#tiles').classList.remove('on');
   $('#qbox').className = 'qbox mini';
@@ -4991,8 +5018,8 @@ async function endQuestion() {
   maybePause();
 }
 function showDist(counts, correct, total) {
-  const max = Math.max(1, ...counts);
-  $('#dist').innerHTML = counts.map((c, i) => `<div class="dcol a${i} ${i === correct ? 'right' : 'wrong'}"><b>${c}</b><div class="dbar" style="--h:${Math.max(4, c / max * 100)}%"></div><div class="dlab">${SHAPES[i]}${i === correct ? '<span>✓</span>' : ''}</div></div>`).join('');
+  const max = Math.max(1, ...counts), cs = [].concat(correct);
+  $('#dist').innerHTML = counts.map((c, i) => `<div class="dcol a${i} ${cs.includes(i) ? 'right' : 'wrong'}"><b>${c}</b><div class="dbar" style="--h:${Math.max(4, c / max * 100)}%"></div><div class="dlab">${SHAPES[i]}${i === correct ? '<span>✓</span>' : ''}</div></div>`).join('');
   $('#dist').classList.add('on');
 }
 function countUp(el, from, to, ms = 900) {
@@ -5771,7 +5798,10 @@ function plTilt(d) {
 /* =====================================================================
    QUESTION TYPES — multiple choice, type the answer, guess the number, put in order
    ===================================================================== */
-const QTYPES = { mc: 'Multiple choice', type: 'Type the answer', num: 'Guess the number', order: 'Put in order' };
+const QTYPES = { mc: 'Multiple choice', multi: 'Select all that apply', type: 'Type the answer', num: 'Guess the number', order: 'Put in order' };
+const tiled = q => ['mc', 'multi'].includes(qType(q));
+const corrSet = q => q.corrects?.length ? q.corrects : [q.correct];
+const multiScore = (q, a) => { const c = corrSet(q), hit = a.filter(i => c.includes(i)).length, bad = a.length - hit; return { hit, bad, n: c.length, frac: Math.max(0, (hit - bad) / c.length) }; };
 const qType = q => q?.type || 'mc';
 const normTxt = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 function lev1(a, b) {
@@ -5791,7 +5821,8 @@ function isRight(q, a) {
     case 'type': { const g = normTxt(a); return !!g && q.answers.some(x => { const t = normTxt(x); return g === t || (t.length >= 5 && lev1(g, t)); }); }
     case 'num': { const v = +a; return isFinite(v) && Math.abs(v - +q.answers[0]) <= (+q.tol || 0) + 1e-9; }
     case 'order': return Array.isArray(a) && a.length === q.answers.length && a.every((x, i) => x === i);
-    default: return a === q.correct;
+    case 'multi': { const c = corrSet(q); return Array.isArray(a) && a.length === c.length && c.every(i => a.includes(i)); }
+    default: return corrSet(q).includes(a);
   }
 }
 function ansText(q, a) {
@@ -5800,16 +5831,18 @@ function ansText(q, a) {
     case 'type': return String(a).slice(0, 60);
     case 'num': return fmtNum(+a);
     case 'order': return Array.isArray(a) ? a.map(i => q.answers[i]).join(' → ') : '—';
+    case 'multi': return Array.isArray(a) && a.length ? a.map(i => q.answers[i]).join(' + ') : '—';
     default: return q.answers[a] ?? '—';
   }
 }
 function rightText(q) {
   const t = qType(q);
-  return t === 'type' ? q.answers.join(' / ') : t === 'num' ? fmtNum(+q.answers[0]) + (+q.tol ? ` (± ${fmtNum(+q.tol)})` : '') : t === 'order' ? q.answers.join(' → ') : q.answers[q.correct];
+  return t === 'type' ? q.answers.join(' / ') : t === 'num' ? fmtNum(+q.answers[0]) + (+q.tol ? ` (± ${fmtNum(+q.tol)})` : '') : t === 'order' ? q.answers.join(' → ') : t === 'multi' ? corrSet(q).map(i => q.answers[i]).join(' + ') : corrSet(q).map(i => q.answers[i]).join(' / ');
 }
 function cleanAns(q, d) {
   const t = qType(q);
   if (t === 'mc') { const i = d.i | 0; return i >= 0 && i < q.answers.length ? i : null; }
+  if (t === 'multi') { const a = Array.isArray(d.v) ? [...new Set(d.v.map(x => x | 0))].filter(x => x >= 0 && x < q.answers.length).sort((x, y) => x - y) : []; return a.length ? a : null; }
   if (t === 'type') { const s = String(d.v ?? '').trim().slice(0, 60); return s || null; }
   if (t === 'num') { const v = parseFloat(String(d.v ?? '').replace(',', '.')); return isFinite(v) ? v : null; }
   const a = Array.isArray(d.v) ? d.v.map(x => x | 0) : null;
@@ -5817,14 +5850,15 @@ function cleanAns(q, d) {
 }
 function botAns(q, right) {
   const t = qType(q), n = q.answers.length;
-  if (t === 'mc') return { i: right ? q.correct : pick([...Array(n).keys()].filter(k => k !== q.correct)) };
+  if (t === 'mc') { const c = corrSet(q); return { i: right ? pick(c) : (c.length >= n ? pick(c) : pick([...Array(n).keys()].filter(k => !c.includes(k)))) }; }
+  if (t === 'multi') { const c = corrSet(q); if (right) return { v: [...c] }; let a; do a = [...Array(n).keys()].filter(() => Math.random() < .5); while (!a.length || (a.length === c.length && c.every(i => a.includes(i)))); return { v: a }; }
   if (t === 'type') return { v: right ? q.answers[0] : pick(['no idea', '???', 'pass', q.answers[0].split('').reverse().join('')]) };
   if (t === 'num') { const x = +q.answers[0], tol = +q.tol || 0; return { v: right ? Math.round((x + rnd(-tol, tol)) * 100) / 100 : Math.round(x * rnd(.6, 1.4) + (x === 0 ? rnd(-10, 10) : 0)) }; }
   let a = [...Array(n).keys()];
   if (!right) do a = shuffle(a); while (a.every((x, i) => x === i));
   return { v: a };
 }
-const qMsgExtra = q => qType(q) === 'mc' ? {} : { qt: qType(q), items: qType(q) === 'order' ? shuffle(q.answers.map((t, i) => [i, t])) : null };
+const qMsgExtra = q => qType(q) === 'mc' ? {} : qType(q) === 'multi' ? { qt: 'multi', need: corrSet(q).length } : { qt: qType(q), items: qType(q) === 'order' ? shuffle(q.answers.map((t, i) => [i, t])) : null };
 const qImg = (q, cls = 'qimg') => q?.img ? `<img class="${cls}" src="${esc(q.img)}" alt="">` : '';
 function revCard(q, res) {
   const t = qType(q), ok = res.filter(r => r.correct).length;
@@ -5850,7 +5884,18 @@ function plInput(d, send, pre = '') {
     plRender(`${pre}<div class="pmsg"><div class="pico">⚡</div><h2>Locked in!</h2><p class="muted">${esc(txt)}</p><div class="dots"><i></i><i></i><i></i></div></div>`);
   };
   const head = `${pre}${d.q ? `<div class="pq sm">${esc(d.q)}</div>` : ''}${d.img ? `<img class="pqimg" src="${esc(d.img)}" alt="">` : ''}`;
-  if (d.qt === 'type' || d.qt === 'num') {
+  if (d.qt === 'multi') {
+    const sel = new Set();
+    plRender(`${head}<div class="pin-lab" style="text-align:center">☑️ Select all that apply</div><div class="pans n${d.n} multi ${d.scramble ? 'glitch' : ''}" style="position:relative">${(d.scramble ? shuffle([...Array(d.n).keys()]) : [...Array(d.n).keys()]).map(i => `<button class="pa a${i} ${d.answers && d.answers[i].length > 28 ? 'long' : ''}" data-i="${i}"><i class="tick"></i>${SHAPES[i]}${d.answers ? `<span>${esc(d.answers[i])}</span>` : ''}</button>`).join('')}${frozenOverlay(d)}</div>
+      <div class="ordbar"><button class="btn big" id="mulGo" disabled>Send</button></div>`);
+    $$('.pans.multi .pa').forEach(b => b.onclick = () => {
+      if (P.answered || $('#ice')) return;
+      const i = +b.dataset.i, on = !sel.has(i); on ? sel.add(i) : sel.delete(i);
+      b.classList.toggle('sel', on); b.querySelector('.tick').textContent = on ? '✓' : '';
+      $('#mulGo').disabled = !sel.size; navigator.vibrate?.(15); SFX.click?.();
+    });
+    $('#mulGo').onclick = () => { if (!sel.size) return; const v = [...sel].sort((a, b) => a - b); lock(v, v.map(i => d.answers ? d.answers[i] : SHAPES[i]).join(' + ')); };
+  } else if (d.qt === 'type' || d.qt === 'num') {
     const num = d.qt === 'num';
     plRender(`${head}<div class="pin-box" style="position:relative"><div class="pin-ico">${num ? '🔢' : '⌨️'}</div><div class="pin-lab">${num ? 'Guess the number' : 'Type the answer'}</div>
       <input id="ansIn" type="text" ${num ? 'inputmode="decimal"' : ''} maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${num ? 'Type a number' : 'Type your answer'}"><button class="btn big" id="ansGo">Send</button>${frozenOverlay(d)}</div>`);
@@ -6099,24 +6144,25 @@ function openEditor(id) {
   const src = id ? QZ.get(id) : null;
   ED = src ? JSON.parse(JSON.stringify(src)) : { id: 'q' + uid(6), title: tr('My quiz'), questions: [] };
   if (ED.id.startsWith('sample-')) { ED.id = 'q' + uid(6); ED.title += ' (copy)'; }
-  ED.questions = ED.questions.map(q => ({ ...q, type: qType(q), answers: [0, 1, 2, 3, 4, 5].map(i => q.answers[i] || '') }));
+  ED.questions = ED.questions.map(q => ({ ...q, type: qType(q), corrects: [...corrSet(q)], answers: [0, 1, 2, 3, 4, 5].map(i => q.answers[i] || '') }));
   if (!ED.questions.length) ED.questions.push(blankQ());
   $('#edTitle').value = ED.title; $('#edDelete').style.display = QZ.mine().some(q => q.id === ED.id) ? '' : 'none';
   renderEditor(); show('editor');
 }
-const blankQ = (type = 'mc') => ({ type, q: '', answers: ['', '', '', '', '', ''], correct: 0, time: 20, tol: 0 });
+const blankQ = (type = 'mc') => ({ type, q: '', answers: ['', '', '', '', '', ''], correct: 0, corrects: [0], time: 20, tol: 0 });
 function edBody(q, i) {
   const inp = (k, ph, cls = '', extra = '') => `<input type="text" data-f="a${k}" maxlength="90" value="${esc(q.answers[k])}" placeholder="${ph}" class="${cls}" ${extra}>`;
   switch (q.type) {
     case 'type': return `<div class="eda one">${[0, 1, 2, 3].map(k => `<label class="edans a3">${inp(k, k ? `Also accept (optional)` : 'Correct answer')}</label>`).join('')}</div><p class="edhint">Capital letters and accents don't matter, and one typo is forgiven in longer answers.</p>`;
     case 'num': return `<div class="eda num"><label class="edans a1"><span>Correct number</span>${inp(0, '42', '', 'inputmode="decimal"')}</label><label class="edans a2"><span>± Margin</span><input type="text" data-f="tol" inputmode="decimal" value="${+q.tol || ''}" placeholder="0"></label></div><p class="edhint">Guesses within the margin are right, and the closest guess always counts too.</p>`;
     case 'order': return `<div class="eda one">${[0, 1, 2, 3, 4, 5].map(k => `<label class="edans a${k % 4}"><b class="edn">${k + 1}</b>${inp(k, k < 2 ? 'Item ' + (k + 1) : 'Item ' + (k + 1) + ' (optional)')}</label>`).join('')}</div><p class="edhint">Write them in the right order. Players see them shuffled.</p>`;
-    default: return `<div class="eda">${[0, 1, 2, 3].map(k => `<label class="edans a${k}"><input type="radio" name="c${i}" value="${k}" ${q.correct === k ? 'checked' : ''}>${inp(k, k < 2 ? 'Answer ' + (k + 1) : 'Answer ' + (k + 1) + ' (optional)')}</label>`).join('')}</div>`;
+    default: { const cs = q.corrects?.length ? q.corrects : [q.correct];
+      return `<div class="eda">${[0, 1, 2, 3].map(k => `<label class="edans a${k}"><input type="checkbox" class="edc" value="${k}" ${cs.includes(k) ? 'checked' : ''} title="Correct">${inp(k, k < 2 ? 'Answer ' + (k + 1) : 'Answer ' + (k + 1) + ' (optional)')}</label>`).join('')}</div><p class="edhint">${q.type === 'multi' ? 'Check every correct answer. Players must select all of them. Partly right gets some points.' : 'Check the correct answer. Check more than one if several count: players pick one, and any checked answer is right.'}</p>`; }
   }
 }
 function renderEditor() {
   $('#edList').innerHTML = ED.questions.map((q, i) => `<div class="edq" data-i="${i}">
-    <div class="edq-h"><b>Q${i + 1}</b><select data-f="type" class="edtype">${Object.entries(QTYPES).map(([k, v]) => `<option value="${k}" ${q.type === k ? 'selected' : ''}>${{ mc: '🔷', type: '⌨️', num: '🔢', order: '🔀' }[k]} ${v}</option>`).join('')}</select><select data-f="time">${[5, 10, 15, 20, 30, 45, 60, 90].map(s => `<option value="${s}" ${+q.time === s ? 'selected' : ''}>${s} s</option>`).join('')}</select>
+    <div class="edq-h"><b>Q${i + 1}</b><select data-f="type" class="edtype">${Object.entries(QTYPES).map(([k, v]) => `<option value="${k}" ${q.type === k ? 'selected' : ''}>${{ mc: '🔷', multi: '☑️', type: '⌨️', num: '🔢', order: '🔀' }[k]} ${v}</option>`).join('')}</select><select data-f="time">${[5, 10, 15, 20, 30, 45, 60, 90].map(s => `<option value="${s}" ${+q.time === s ? 'selected' : ''}>${s} s</option>`).join('')}</select>
     <button data-a="img" title="Add an image">🖼</button><button data-a="url" title="Image from a link">🔗</button><button data-a="up" title="Move up">↑</button><button data-a="down" title="Move down">↓</button><button data-a="del" title="Delete">✕</button></div>
     <textarea data-f="q" rows="2" maxlength="240" placeholder="Question">${esc(q.q)}</textarea>
     ${q.img ? `<div class="edimg"><img src="${esc(q.img)}" alt=""><button data-a="noimg" title="Remove image">✕</button></div>` : ''}
@@ -6128,16 +6174,17 @@ function edCheck(q) {
   if (q.type === 'type') return a.slice(0, 4).some(Boolean) ? '' : 'needs the correct answer';
   if (q.type === 'num') return isFinite(parseFloat(a[0].replace(',', '.'))) ? '' : 'needs the correct number';
   if (q.type === 'order') return a.filter(Boolean).length >= 2 ? '' : 'needs at least 2 items';
-  return a.slice(0, 4).filter(Boolean).length >= 2 && a[q.correct] ? '' : 'needs at least 2 answers and the correct one marked';
+  const cs = (q.corrects?.length ? q.corrects : [q.correct]).filter(k => a[k]);
+  return a.slice(0, 4).filter(Boolean).length >= 2 && cs.length ? '' : 'needs at least 2 answers and a correct one checked';
 }
 $('#edList').addEventListener('input', e => {
   const card = e.target.closest('.edq'); if (!card) return; const q = ED.questions[+card.dataset.i], f = e.target.dataset.f;
-  if (e.target.type === 'radio') q.correct = +e.target.value;
+  if (e.target.classList.contains('edc')) { const k = +e.target.value, cs = new Set(q.corrects?.length ? q.corrects : [q.correct]); e.target.checked ? cs.add(k) : cs.delete(k); q.corrects = [...cs].sort((a, b) => a - b); q.correct = q.corrects[0] ?? 0; }
   else if (f === 'q') q.q = e.target.value; else if (f === 'time') q.time = +e.target.value; else if (f === 'tol') q.tol = Math.abs(parseFloat(e.target.value.replace(',', '.'))) || 0;
   else if (f === 'type') { q.type = e.target.value; renderEditor(); }
   else if (f?.[0] === 'a') q.answers[+f.slice(1)] = e.target.value;
 });
-$('#edList').addEventListener('change', e => { if (e.target.type === 'radio' || ['time', 'type'].includes(e.target.dataset.f)) e.target.dispatchEvent(new Event('input', { bubbles: true })); });
+$('#edList').addEventListener('change', e => { if (e.target.type === 'radio' || e.target.classList.contains('edc') || ['time', 'type'].includes(e.target.dataset.f)) e.target.dispatchEvent(new Event('input', { bubbles: true })); });
 $('#edList').addEventListener('click', e => {
   const a = e.target.dataset.a; if (!a) return; const i = +e.target.closest('.edq').dataset.i, L = ED.questions;
   if (a === 'img') { ED.imgFor = i; return $('#imgIn').click(); }
@@ -6231,7 +6278,7 @@ function applySettings(quiz) {
   if (H.modeKey === 'tilt') qs = qs.filter(q => qType(q) === 'mc');
   if (gOpt('shufQ')) qs = shuffle(qs);
   if (live && gOpt('count')) qs = qs.slice(0, gOpt('count'));
-  if (gOpt('shufA')) qs = qs.map(q => { if (qType(q) !== 'mc') return q; const idx = shuffle(q.answers.map((_, i) => i)); return { ...q, answers: idx.map(i => q.answers[i]), correct: idx.indexOf(q.correct) }; });
+  if (gOpt('shufA')) qs = qs.map(q => { if (!tiled(q)) return q; const idx = shuffle(q.answers.map((_, i) => i)); return { ...q, answers: idx.map(i => q.answers[i]), correct: idx.indexOf(q.correct), ...(q.corrects?.length ? { corrects: q.corrects.map(c => idx.indexOf(c)).sort((a, b) => a - b) } : {}) }; });
   if (live && H.opt.timer) qs = qs.map(q => ({ ...q, time: H.opt.timer }));
   const bs = gOpt('bots');
   for (const p of playersArr()) if (p.bot) p.skill = rnd(...(BOT_SKILL[bs] || BOT_SKILL[pick(['easy', 'normal', 'hard'])]));
